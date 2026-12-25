@@ -48,12 +48,97 @@ export function validate(x){
  const steps=t.steps.map(v=>{need(v&&idok(v.id)&&!ids.has(v.id)&&cap(v.text,400)&&v.text.trim().length&&typeof v.done==='boolean');ids.add(v.id);return {id:v.id,text:v.text,done:v.done}});
  const notes=t.notes.map(v=>{need(v&&cap(v.text,2000)&&v.text.trim().length&&okDate(v.at));return{text:v.text,at:v.at}});
  const runs=t.runs.map(v=>{need(v&&cap(v.text,49152)&&cap(v.model,160)&&okDate(v.at)&&Number.isFinite(v.durationMs)&&v.durationMs>=0);return{text:v.text,model:v.model,durationMs:v.durationMs,at:v.at,imported:!!v.imported}});
- return {id:t.id,ref:t.ref,title:t.title,brief:t.brief,provider:t.provider,priority:t.priority,state:t.state,steps,notes,runs,created:t.created,updated:t.updated,sample:t.sample===true};
+ const transfer=t.transfer;
+ if(transfer!==undefined)need(transfer&&transfer.kind==='task-pack'&&typeof transfer.notesIncluded==='boolean'&&typeof transfer.runsIncluded==='boolean');
+ return {id:t.id,ref:t.ref,title:t.title,brief:t.brief,provider:t.provider,priority:t.priority,state:t.state,steps,notes,runs,created:t.created,updated:t.updated,sample:t.sample===true,...(transfer?{transfer:{kind:'task-pack',notesIncluded:transfer.notesIncluded,runsIncluded:transfer.runsIncluded}}:{})};
  });
  const events=x.events.map(v=>{need(v&&idok(v.id)&&idok(v.taskId)&&Number.isSafeInteger(v.ref)&&cap(v.title,140)&&EVENTS.includes(v.kind)&&okDate(v.at));return{id:v.id,taskId:v.taskId,ref:v.ref,title:v.title,kind:v.kind,at:v.at}});
  return{schema:1,next:x.next,tasks,events};
 }
-export function readBackup(str, imported=true){if(typeof str!=='string'||new TextEncoder().encode(str).length>MAX_FILE)throw Error('LIMIT');const s=validate(JSON.parse(str));if(imported)s.tasks.forEach(t=>t.runs.forEach(v=>v.imported=true));return s;}
+function decodeBackup(str){if(typeof str!=='string'||new TextEncoder().encode(str).length>MAX_FILE)throw Error('LIMIT');return JSON.parse(str);}
+function markImported(s){s.tasks.forEach(t=>t.runs.forEach(v=>v.imported=true));return s;}
+export function readBackup(str, imported=true){const s=validate(decodeBackup(str));return imported?markImported(s):s;}
+
+// A task pack is intentionally partial: it holds exactly one task, never an
+// operator journal, and by default leaves notes and model results out. It is
+// an ordinary schema-1 backup with an explicit scope marker, so older readers
+// can still parse the task without understanding the new UI.
+export function createTaskPack(task,{notes=false,runs=false}={}){
+ need(typeof notes==='boolean'&&typeof runs==='boolean');
+ const s=validate({schema:SCHEMA,next:task.ref+1,tasks:[task],events:[]});
+ if(!notes)s.tasks[0].notes=[];
+ if(!runs)s.tasks[0].runs=[];
+ return {...s,pack:{kind:'task',version:1,scope:'partial',included:{notes,runs,journal:false}}};
+}
+
+export function parseTransfer(str){
+ const raw=decodeBackup(str),s=markImported(validate(raw));
+ if(!Object.hasOwn(raw,'pack'))return {kind:'workspace',state:s,notes:true,runs:true};
+ const p=raw.pack;
+ need(p&&p.kind==='task'&&p.version===1&&p.scope==='partial'&&p.included&&
+  typeof p.included.notes==='boolean'&&typeof p.included.runs==='boolean'&&p.included.journal===false&&
+  s.tasks.length===1&&s.events.length===0&&
+  (p.included.notes||s.tasks[0].notes.length===0)&&(p.included.runs||s.tasks[0].runs.length===0));
+ return {kind:'task',state:s,notes:p.included.notes,runs:p.included.runs};
+}
+
+// Local references are reassigned for newly imported tasks. Compare the
+// actual included content, not the reference, timestamp of an edit, or
+// imported-result labels. Omitted private fields are not evidence of conflict.
+function transferContent(t,notes,runs){
+ return JSON.stringify({
+  title:t.title,brief:t.brief,provider:t.provider,priority:t.priority,state:t.state,
+  steps:t.steps,created:t.created,sample:t.sample,
+  ...(notes?{notes:t.notes}:{}),
+  ...(runs?{runs:t.runs.map(({imported,...r})=>r)}:{})
+ });
+}
+async function conflictId(source,content,notes,runs){
+ // Backend is never contacted. Secure contexts (HTTPS or localhost) provide
+ // Web Crypto; if unavailable, stop rather than invent a conflicting ID.
+ if(!globalThis.crypto?.subtle)throw Error('MERGE_CRYPTO');
+ const data=new TextEncoder().encode(JSON.stringify([source,notes,runs,content]));
+ const digest=new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',data));
+ return 'fork-'+Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('').slice(0,55);
+}
+
+// Dry-run the whole merge on validated copies. No source journal is replayed;
+// new local journal entries track the imported tasks. A fork gets a stable
+// identity, so retrying the exact same conflicting packet cannot add a second
+// copy. Existing work is never overwritten, even if a fork was later edited.
+export async function planTransfer(local,transfer,now=new Date().toISOString()){
+ const s=validate(local),incoming=markImported(validate(transfer.state));
+ const {kind,notes,runs}=transfer;
+ need(['workspace','task'].includes(kind)&&typeof notes==='boolean'&&typeof runs==='boolean'&&okDate(now));
+ if(kind==='workspace')need(notes&&runs);
+ else need(incoming.tasks.length===1&&incoming.events.length===0&&(notes||incoming.tasks[0].notes.length===0)&&(runs||incoming.tasks[0].runs.length===0));
+ const byId=new Map(s.tasks.map(t=>[t.id,t])),mapping=[];
+ const existingContent=new Map(s.tasks.map(t=>[t.id,transferContent(t,notes,runs)])),addedTasks=[];
+ for(const t of incoming.tasks){
+  const sourceRef=t.ref,content=transferContent(t,notes,runs),old=byId.get(t.id);
+  if(old&&existingContent.get(t.id)===content){mapping.push({type:'duplicate',from:sourceRef,to:old.ref,title:t.title});continue}
+  let type='added',id=t.id;
+  if(old){
+   type='fork';id=await conflictId(t.id,content,notes,runs);
+   if(byId.has(id)){
+    const copy=byId.get(id);
+    mapping.push({type:existingContent.get(id)===content?'duplicate':'held',from:sourceRef,to:copy.ref,title:t.title});
+    continue;
+   }
+  }
+  if(s.tasks.length+addedTasks.length>=200||s.next>999999)throw Error('MERGE_LIMIT');
+  const copy={...t,id,ref:s.next++,...(kind==='task'?{transfer:{kind:'task-pack',notesIncluded:notes,runsIncluded:runs}}:{})};
+  addedTasks.push(copy);byId.set(id,copy);existingContent.set(id,content);
+  mapping.push({type,from:sourceRef,to:copy.ref,title:copy.title});
+  // Journal entry must not update the source task timestamp: a later import
+  // compares the original content, and imported files retain their own dates.
+  s.events.unshift({id:uid(),taskId:copy.id,ref:copy.ref,title:copy.title,kind:'import',at:now});
+ }
+ s.tasks.unshift(...addedTasks);s.events=s.events.slice(0,200);
+ if(new TextEncoder().encode(JSON.stringify(s)).length>MAX_FILE)throw Error('MERGE_LIMIT');
+ return {state:validate(s),mapping,added:mapping.filter(m=>m.type==='added').length,
+  forks:mapping.filter(m=>m.type==='fork').length,duplicates:mapping.filter(m=>m.type==='duplicate').length,held:mapping.filter(m=>m.type==='held').length};
+}
 export function findTasks(s,filter='all',query=''){const q=query.trim().toLowerCase();return s.tasks.filter(t=>(filter==='all'||t.state===filter)&&[t.title,t.provider,'AD-'+t.ref,t.brief].some(x=>x.toLowerCase().includes(q)));}
 
 export function revisedPlan(previous,text){
