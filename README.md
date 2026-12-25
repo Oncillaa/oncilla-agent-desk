@@ -1,4 +1,4 @@
-<img src="assets/cover.svg" alt="Oncilla Agent Desk: a local-first workspace for AI tasks">
+![Oncilla Digital Archive — Agent Desk, illustrative cover](docs/brand/cover.jpg)
 
 [**Open the live desk →**](https://oncillaa.github.io/flagships/agent-desk/) · [Русский](README.ru.md) · [Local bridge](bridge/README.md) · [MIT](LICENSE)
 

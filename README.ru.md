@@ -1,4 +1,4 @@
-<img src="assets/cover.svg" alt="Agent Desk: локальный рабочий стол для задач ИИ">
+![Oncilla Digital Archive — Agent Desk, illustrative cover](docs/brand/cover.jpg)
 
 [**Открыть приложение →**](https://oncillaa.github.io/flagships/agent-desk/) · [English](README.md) · [Локальный мост](bridge/README.ru.md)
 
