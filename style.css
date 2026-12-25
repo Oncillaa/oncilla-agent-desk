@@ -61,3 +61,20 @@ dialog{background:#222327;border-color:#64666e;border-radius:3px}
 .queue .panehead{background:#dcd7cd;color:#242429;border-color:#aaa49a;box-shadow:inset 0 1px 0 #f4f0e5}
 .queue .panehead h2{color:#222327;font-family:Georgia,"Times New Roman",serif;font-size:23px;font-weight:400}
 .queue .primary{color:white;border-color:#2a49b3}
+
+/* Task transfer: same archive palette; no change to the original imagery. */
+.taskpack{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 24px;border-top:1px solid var(--line);background:#191b20}
+.taskpack .lbl{margin-bottom:3px}.taskpack>button{flex-shrink:0}.taskpack>div{min-width:0}
+.warnbar p{line-height:1.55}.warnbar .inline-tools{margin-top:7px}.warnbar .secondary{min-height:32px}
+.merge-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+.merge-summary>div{display:grid;gap:3px;padding:10px;background:#191a1d;border:1px solid #494b52;min-width:0;border-radius:3px}
+.merge-summary b{font:600 19px ui-monospace,monospace;color:#f2efe9}.merge-summary span{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.merge-list{list-style:none;padding:0;margin:13px 0;max-height:230px;overflow:auto;border:1px solid var(--line)}
+.merge-list li{display:grid;gap:5px;padding:9px 10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.merge-list li:last-child{border:0}.merge-list strong{font-size:14px;font-weight:600}.merge-type{font-size:12px;color:var(--muted)}
+.merge-type.added{color:var(--green)}.merge-type.fork,.merge-type.held{color:var(--amber)}
+#packPreview{font:12px/1.5 ui-monospace,monospace}
+@media(max-width:700px){.taskpack{flex-wrap:wrap;padding:14px 18px;align-items:flex-start}}
+
+.transfer-origin{margin-top:9px}.badge.partial{color:var(--amber);border-color:#74604a}
+.merge-list:focus-visible{outline:2px solid #a6c5ff;outline-offset:3px}
