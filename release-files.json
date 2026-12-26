@@ -1,4 +1,4 @@
 {
-  "runtime": ["index.html","style.css","app.mjs","core.mjs","assets/mark.svg","assets/signal.svg"],
-  "source": [".github/workflows/test.yml",".gitignore","LICENSE","README.md","README.ru.md","app.mjs","assets/cover.svg","assets/mark.svg","assets/signal.svg","bridge/README.md","bridge/README.ru.md","bridge/Start.cmd","bridge/browser_smoke.py","bridge/server.mjs","bridge/server.test.mjs","core.mjs","docs/brand/cover.jpg","docs/desktop.png","docs/mobile.png","index.html","package.json","release-files.json","scripts/release-check.mjs","style.css","tests/browser.py","tests/core.test.mjs"]
+  "runtime": ["index.html","style.css","app.mjs","core.mjs","assets/mark.svg","assets/rainline-hero.jpg","assets/rainline-loop.webp","assets/signal.svg"],
+  "source": [".github/workflows/test.yml",".gitignore","LICENSE","README.md","README.ru.md","app.mjs","assets/cover.svg","assets/mark.svg","assets/rainline-hero.jpg","assets/rainline-loop.webp","assets/signal.svg","bridge/README.md","bridge/README.ru.md","bridge/Start.cmd","bridge/browser_smoke.py","bridge/server.mjs","bridge/server.test.mjs","core.mjs","docs/brand/cover.jpg","docs/desktop.png","docs/mobile.png","index.html","package.json","release-files.json","scripts/release-check.mjs","style.css","tests/browser.py","tests/core.test.mjs"]
 }

@@ -1,4 +1,4 @@
-![Oncilla Digital Archive — Agent Desk, illustrative cover](docs/brand/cover.jpg)
+![Agent Desk · ONCILLA Night Lab](docs/brand/cover.jpg)
 
 [**Открыть приложение →**](https://oncillaa.github.io/flagships/agent-desk/) · [English](README.md) · [Локальный мост](bridge/README.ru.md)
 

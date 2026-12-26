@@ -20,6 +20,8 @@ const PUBLIC_FILES = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
   ['/style.css', ['style.css', 'text/css; charset=utf-8']],
+  ['/assets/rainline-hero.jpg', ['assets/rainline-hero.jpg', 'image/jpeg; charset=utf-8']],
+  ['/assets/rainline-loop.webp', ['assets/rainline-loop.webp', 'image/webp; charset=utf-8']],
   ['/app.mjs', ['app.mjs', 'text/javascript; charset=utf-8']],
   ['/core.mjs', ['core.mjs', 'text/javascript; charset=utf-8']],
   ['/assets/mark.svg', ['assets/mark.svg', 'image/svg+xml']],

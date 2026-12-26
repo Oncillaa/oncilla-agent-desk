@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const {runtime,source}=JSON.parse(await readFile(join(root,'release-files.json'),'utf8'));
-assert.deepEqual([...runtime].sort(),['index.html','style.css','app.mjs','core.mjs','assets/mark.svg','assets/signal.svg'].sort());
+assert.deepEqual([...runtime].sort(),['index.html','style.css','app.mjs','core.mjs','assets/mark.svg','assets/rainline-hero.jpg','assets/rainline-loop.webp','assets/signal.svg'].sort());
 assert.equal(new Set(source).size,source.length);
 const allowed=new Set(source); const ignored=new Set(['.git','node_modules','__pycache__','test-results','playwright-report']);
 async function walk(dir){
